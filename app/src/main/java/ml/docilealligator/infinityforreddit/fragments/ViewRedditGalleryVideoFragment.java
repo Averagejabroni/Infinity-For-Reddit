@@ -1,5 +1,7 @@
 package ml.docilealligator.infinityforreddit.fragments;
 
+import ml.docilealligator.infinityforreddit.video.VideoLoadRetryPolicy;
+
 import android.Manifest;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
@@ -157,7 +159,9 @@ public class ViewRedditGalleryVideoFragment extends Fragment {
         dataSourceFactory = new CacheDataSource.Factory().setCache(mSimpleCache)
                 .setUpstreamDataSourceFactory(new OkHttpDataSource.Factory(mOkHttpClient).setUserAgent(APIUtils.USER_AGENT));
         player.prepare();
-        player.setMediaSource(new ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(MediaItem.fromUri(galleryVideo.url)));
+        player.setMediaSource(new ProgressiveMediaSource.Factory(dataSourceFactory)
+                        .setLoadErrorHandlingPolicy(new VideoLoadRetryPolicy())
+                        .createMediaSource(MediaItem.fromUri(galleryVideo.url)));
 
         if (savedInstanceState != null) {
             playbackSpeed = savedInstanceState.getInt(PLAYBACK_SPEED_STATE);

@@ -2946,6 +2946,16 @@ public class PostRecyclerViewAdapter extends PagingDataAdapter<Post, RecyclerVie
             this.aspectRatioFrameLayout = aspectRatioFrameLayout;
             this.previewImageView = previewImageView;
             this.errorLoadingRedgifsImageView = errorLoadingRedgifsImageView;
+            errorLoadingRedgifsImageView.setContentDescription(mActivity.getString(R.string.retry));
+            errorLoadingRedgifsImageView.setOnClickListener(view -> {
+                if (helper != null && helper.getPlayer() != null) {
+                    errorLoadingRedgifsImageView.setVisibility(View.GONE);
+                    isManuallyPaused = false;
+                    helper.getPlayer().prepare();
+                    helper.play();
+                }
+            });
+
             this.videoPlayer = videoPlayer;
             this.videoQualityButton = videoQualityButton;
             this.muteButton = muteButton;
@@ -3252,6 +3262,7 @@ public class PostRecyclerViewAdapter extends PagingDataAdapter<Post, RecyclerVie
 
                     @Override
                     public void onRenderedFirstFrame() {
+                        errorLoadingRedgifsImageView.setVisibility(View.GONE);
                         mGlide.clear(previewImageView);
                         previewImageView.setVisibility(View.GONE);
                     }

@@ -2054,6 +2054,16 @@ public class PostDetailRecyclerViewAdapterNew extends RecyclerView.Adapter<Recyc
             this.aspectRatioFrameLayout = aspectRatioFrameLayout;
             this.previewImageView = previewImageView;
             this.mErrorLoadingRedgifsImageView = errorLoadingRedgifsImageView;
+            mErrorLoadingRedgifsImageView.setContentDescription(mActivity.getString(R.string.retry));
+            mErrorLoadingRedgifsImageView.setOnClickListener(view -> {
+                if (helper != null && helper.getPlayer() != null) {
+                    mErrorLoadingRedgifsImageView.setVisibility(View.GONE);
+                    isManuallyPaused = false;
+                    helper.getPlayer().prepare();
+                    helper.play();
+                }
+            });
+
             this.playerView = playerView;
             this.videoQualityButton = videoQualityButton;
             this.muteButton = muteButton;
@@ -2294,6 +2304,7 @@ public class PostDetailRecyclerViewAdapterNew extends RecyclerView.Adapter<Recyc
 
                     @Override
                     public void onRenderedFirstFrame() {
+                        mErrorLoadingRedgifsImageView.setVisibility(View.GONE);
                         mGlide.clear(previewImageView);
                         previewImageView.setVisibility(View.GONE);
                     }

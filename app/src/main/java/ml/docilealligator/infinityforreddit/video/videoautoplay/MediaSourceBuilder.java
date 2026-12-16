@@ -16,6 +16,8 @@
 
 package ml.docilealligator.infinityforreddit.video.videoautoplay;
 
+import ml.docilealligator.infinityforreddit.video.VideoLoadRetryPolicy;
+
 import static android.text.TextUtils.isEmpty;
 
 import static androidx.media3.common.util.Util.inferContentType;
@@ -71,19 +73,23 @@ public interface MediaSourceBuilder {
                 case C.CONTENT_TYPE_SS:
                     result = new SsMediaSource.Factory(
                             new DefaultSsChunkSource.Factory(mediaDataSourceFactory), manifestDataSourceFactory)
+                            .setLoadErrorHandlingPolicy(new VideoLoadRetryPolicy())
                             .createMediaSource(MediaItem.fromUri(uri));
                     break;
                 case C.CONTENT_TYPE_DASH:
                     result = new DashMediaSource.Factory(
                             new DefaultDashChunkSource.Factory(mediaDataSourceFactory), manifestDataSourceFactory)
+                            .setLoadErrorHandlingPolicy(new VideoLoadRetryPolicy())
                             .createMediaSource(MediaItem.fromUri(uri));
                     break;
                 case C.CONTENT_TYPE_HLS:
-                    result = new HlsMediaSource.Factory(mediaDataSourceFactory) //
+                    result = new HlsMediaSource.Factory(mediaDataSourceFactory)
+                            .setLoadErrorHandlingPolicy(new VideoLoadRetryPolicy())
                             .createMediaSource(MediaItem.fromUri(uri));
                     break;
                 case C.CONTENT_TYPE_OTHER:
-                    result = new ProgressiveMediaSource.Factory(mediaDataSourceFactory) //
+                    result = new ProgressiveMediaSource.Factory(mediaDataSourceFactory)
+                            .setLoadErrorHandlingPolicy(new VideoLoadRetryPolicy())
                             .createMediaSource(MediaItem.fromUri(uri));
                     break;
                 default:

@@ -1,5 +1,7 @@
 package ml.docilealligator.infinityforreddit.activities;
 
+import ml.docilealligator.infinityforreddit.video.VideoLoadRetryPolicy;
+
 import static androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY;
 import static androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
 import static androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO;
@@ -701,12 +703,16 @@ public class ViewVideoActivity extends AppCompatActivity implements CustomFontRe
                 if (viewVideoViewModel.getVideoType() == VIDEO_TYPE_NORMAL || viewVideoViewModel.getVideoType() == VIDEO_TYPE_MARKDOWN_PARSED) {
                     // Prepare the player with the source.
                     player.prepare();
-                    player.setMediaSource(new HlsMediaSource.Factory(dataSourceFactory).createMediaSource(MediaItem.fromUri(uri)));
+                    player.setMediaSource(new HlsMediaSource.Factory(dataSourceFactory)
+                        .setLoadErrorHandlingPolicy(new VideoLoadRetryPolicy())
+                        .createMediaSource(MediaItem.fromUri(uri)));
                     preparePlayer(savedInstanceState);
                 } else {
                     // Prepare the player with the source.
                     player.prepare();
-                    player.setMediaSource(new ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(MediaItem.fromUri(uri)));
+                    player.setMediaSource(new ProgressiveMediaSource.Factory(dataSourceFactory)
+                        .setLoadErrorHandlingPolicy(new VideoLoadRetryPolicy())
+                        .createMediaSource(MediaItem.fromUri(uri)));
                     preparePlayer(savedInstanceState);
                 }
             }
