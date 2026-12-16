@@ -73,6 +73,7 @@ import org.greenrobot.eventbus.EventBus;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.List;
 import java.util.concurrent.Executor;
 
 import javax.inject.Provider;
@@ -664,6 +665,50 @@ public class PostRecyclerViewAdapter extends PagingDataAdapter<Post, RecyclerVie
             //VIEW_TYPE_POST_CARD_3_TEXT_TYPE
             return new PostMaterial3CardTextTypeViewHolder(ItemPostCard3TextBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
         }
+    }
+
+    private static final Object MEDIA_SIZE_PAYLOAD = new Object();
+
+    public void resizeMediaPreviews() {
+        notifyItemRangeChanged(0, getItemCount(), MEDIA_SIZE_PAYLOAD);
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    @Override
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position,
+                                 @NonNull List<Object> payloads) {
+        if (payloads.isEmpty() || !payloads.stream().allMatch(payload -> payload == MEDIA_SIZE_PAYLOAD)) {
+            onBindViewHolder(holder, position);
+            return;
+        }
+        if (holder instanceof PostBaseVideoAutoplayViewHolder) {
+            VideoAutoplayImpl player = ((PostBaseVideoAutoplayViewHolder) holder).toroPlayer;
+            Post post = ((PostViewHolder) holder).post;
+            Post.Preview preview = post == null ? null : getSuitablePreview(post.getPreviews());
+            float ratio = preview != null && preview.getPreviewHeight() > 0
+                    ? (float) preview.getPreviewWidth() / preview.getPreviewHeight() : 1f;
+            player.aspectRatioFrameLayout.setAspectRatio(Math.max(ratio,
+                    (float) tabletColumnWidth / Math.max(1, tabletPreviewHeight)));
+        } else if (holder instanceof PostWithPreviewTypeViewHolder) {
+            PostWithPreviewTypeViewHolder previewHolder = (PostWithPreviewTypeViewHolder) holder;
+            if (previewHolder.preview != null) {
+                sizeImagePreview(previewHolder.imageView, previewHolder.preview);
+            }
+        } else if (holder instanceof PostGalleryViewHolder) {
+            PostGalleryViewHolder previewHolder = (PostGalleryViewHolder) holder;
+            if (previewHolder.preview != null) {
+                sizeImagePreview(previewHolder.binding.imageViewItemPostGallery, previewHolder.preview);
+            }
+        } else if (holder instanceof PostBaseGalleryTypeViewHolder) {
+            ((PostBaseGalleryTypeViewHolder) holder).adapter.setPreviewHeightLimit(tabletPreviewHeight);
+        } else if (holder instanceof PostGalleryBaseGalleryTypeViewHolder) {
+            ((PostGalleryBaseGalleryTypeViewHolder) holder).adapter.setPreviewHeightLimit(tabletPreviewHeight);
+        }
+        AspectRatioGifImageView inline = holder.itemView.findViewById(R.id.tablet_inline_media);
+        if (inline != null) {
+            inline.setPreviewHeightLimit(tabletPreviewHeight);
+        }
+        holder.itemView.requestLayout();
     }
 
     @OptIn(markerClass = UnstableApi.class)
@@ -2132,9 +2177,11 @@ public class PostRecyclerViewAdapter extends PagingDataAdapter<Post, RecyclerVie
     private int tabletColumnWidth;
     private int tabletPreviewHeight;
 
-    public void setTabletPreviewBounds(int columnWidth, int previewHeight) {
+    public boolean setTabletPreviewBounds(int columnWidth, int previewHeight) {
+        boolean modeChanged = (tabletPreviewHeight > 0) != (previewHeight > 0);
         tabletColumnWidth = columnWidth;
         tabletPreviewHeight = previewHeight;
+        return modeChanged;
     }
 
     private boolean bindInlineMedia(PostTextTypeViewHolder holder, Post post) {

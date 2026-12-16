@@ -326,7 +326,7 @@ public class ViewPostDetailActivity extends BaseActivity implements SortTypeSele
                         );
                     }
                     mSectionsPagerAdapter.notifyItemRangeInserted(
-                            viewPostDetailActivityViewModel.getPosts().size(),
+                            viewPostDetailActivityViewModel.getPosts().size() - loadMorePostsState.getNNewPosts(),
                             loadMorePostsState.getNNewPosts()
                     );
                 }
@@ -815,7 +815,7 @@ public class ViewPostDetailActivity extends BaseActivity implements SortTypeSele
         @Override
         public int getItemCount() {
             List<Post> posts = viewPostDetailActivityViewModel.getPosts();
-            return posts == null ? 1 : posts.size() + 1;
+            return posts == null ? 1 : posts.size();
         }
 
         @Nullable

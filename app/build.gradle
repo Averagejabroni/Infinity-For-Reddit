@@ -16,8 +16,8 @@ android {
         applicationId "ml.docilealligator.infinityforreddit"
         minSdk 21
         targetSdk 36
-        versionCode 236
-        versionName "8.4.0-tablet.1"
+        versionCode 237
+        versionName "8.4.0-tablet.2"
         buildConfigField 'String', 'REDDIT_CLIENT_ID', groovy.json.JsonOutput.toJson(redditClientId.get())
         buildConfigField 'String', 'REDDIT_USER_AGENT', groovy.json.JsonOutput.toJson(redditUserAgent.get())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

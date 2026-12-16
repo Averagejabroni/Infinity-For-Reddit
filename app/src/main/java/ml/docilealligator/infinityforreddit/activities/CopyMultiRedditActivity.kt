@@ -59,6 +59,7 @@ import ml.docilealligator.infinityforreddit.state.ActionStateError
 import ml.docilealligator.infinityforreddit.state.DataLoadState
 import ml.docilealligator.infinityforreddit.Infinity
 import ml.docilealligator.infinityforreddit.R
+import ml.docilealligator.infinityforreddit.account.Account
 import ml.docilealligator.infinityforreddit.database.RedditDataRoomDatabase
 import ml.docilealligator.infinityforreddit.customtheme.CustomThemeWrapper
 import ml.docilealligator.infinityforreddit.customviews.compose.AppTheme
@@ -81,6 +82,9 @@ import javax.inject.Named
 
 @OptIn(ExperimentalMaterial3Api::class)
 class CopyMultiRedditActivity : BaseActivity() {
+    @Inject
+    @Named("no_oauth")
+    lateinit var mRetrofit: Retrofit
     @Inject
     @Named("oauth")
     lateinit var mOauthRetrofit: Retrofit
@@ -124,7 +128,8 @@ class CopyMultiRedditActivity : BaseActivity() {
 
         copyMultiRedditActivityViewModel = ViewModelProvider.create(
             this,
-            provideFactory(multipath, CopyMultiRedditActivityRepositoryImpl(mOauthRetrofit, mRedditDataRoomDatabase, accessToken ?: ""))
+            provideFactory(multipath, CopyMultiRedditActivityRepositoryImpl(
+                if (Account.ANONYMOUS_ACCOUNT == accountName) mRetrofit else mOauthRetrofit, mRedditDataRoomDatabase, accessToken ?: ""))
         )[CopyMultiRedditActivityViewModel::class.java]
 
         copyMultiRedditActivityViewModel.fetchMultiRedditInfo()
@@ -169,6 +174,7 @@ class CopyMultiRedditActivity : BaseActivity() {
                                 val data = (copyMultiRedditState as ActionState.Success<*>).data
                                 if (data is MultiReddit) {
                                     putExtra(ViewMultiRedditDetailActivity.EXTRA_MULTIREDDIT_PATH, data.path)
+                                    putExtra(ViewMultiRedditDetailActivity.EXTRA_IS_ANONYMOUS_MULTIREDDIT, Account.ANONYMOUS_ACCOUNT == accountName)
                                 }
                             })
                             finish()

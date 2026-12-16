@@ -85,21 +85,7 @@ public class PostGalleryTypeImageRecyclerViewAdapter extends RecyclerView.Adapte
 
     @Override
     public void onBindViewHolder(@NonNull ImageViewHolder holder, int position) {
-        holder.binding.imageViewItemGalleryImageInPostFeed.setPreviewHeightLimit(previewHeightLimit);
-        if (previewHeightLimit > 0) {
-            holder.binding.imageViewItemGalleryImageInPostFeed.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            holder.binding.imageViewItemGalleryImageInPostFeed.setRatio(isGridLayout || ratio <= 0 ? 1 : ratio);
-        } else if (isGridLayout) {
-            holder.binding.imageViewItemGalleryImageInPostFeed.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            holder.binding.imageViewItemGalleryImageInPostFeed.setRatio(1);
-        } else if (ratio < 0) {
-            int height = (int) (400 * mScale);
-            holder.binding.imageViewItemGalleryImageInPostFeed.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            holder.binding.imageViewItemGalleryImageInPostFeed.getLayoutParams().height = height;
-        } else {
-            holder.binding.imageViewItemGalleryImageInPostFeed.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            holder.binding.imageViewItemGalleryImageInPostFeed.setRatio(ratio);
-        }
+        sizePreview(holder);
         holder.binding.errorTextViewItemGalleryImageInPostFeed.setVisibility(View.GONE);
         holder.binding.progressBarItemGalleryImageInPostFeed.setVisibility(View.VISIBLE);
 
@@ -123,6 +109,36 @@ public class PostGalleryTypeImageRecyclerViewAdapter extends RecyclerView.Adapte
 
         if (showCaption) {
             loadCaptionPreview(holder);
+        }
+    }
+
+    private static final Object SIZE_PAYLOAD = new Object();
+
+    private void sizePreview(ImageViewHolder holder) {
+        holder.binding.imageViewItemGalleryImageInPostFeed.setPreviewHeightLimit(previewHeightLimit);
+        if (previewHeightLimit > 0) {
+            holder.binding.imageViewItemGalleryImageInPostFeed.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            holder.binding.imageViewItemGalleryImageInPostFeed.setRatio(isGridLayout || ratio <= 0 ? 1 : ratio);
+        } else if (isGridLayout) {
+            holder.binding.imageViewItemGalleryImageInPostFeed.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            holder.binding.imageViewItemGalleryImageInPostFeed.setRatio(1);
+        } else if (ratio < 0) {
+            int height = (int) (400 * mScale);
+            holder.binding.imageViewItemGalleryImageInPostFeed.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            holder.binding.imageViewItemGalleryImageInPostFeed.getLayoutParams().height = height;
+        } else {
+            holder.binding.imageViewItemGalleryImageInPostFeed.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            holder.binding.imageViewItemGalleryImageInPostFeed.setRatio(ratio);
+        }
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ImageViewHolder holder, int position,
+                                 @NonNull java.util.List<Object> payloads) {
+        if (!payloads.isEmpty() && payloads.stream().allMatch(payload -> payload == SIZE_PAYLOAD)) {
+            sizePreview(holder);
+        } else {
+            onBindViewHolder(holder, position);
         }
     }
 
@@ -236,7 +252,10 @@ public class PostGalleryTypeImageRecyclerViewAdapter extends RecyclerView.Adapte
     private int previewHeightLimit;
 
     public void setPreviewHeightLimit(int height) {
-        previewHeightLimit = height;
+        if (previewHeightLimit != height) {
+            previewHeightLimit = height;
+            notifyItemRangeChanged(0, getItemCount(), SIZE_PAYLOAD);
+        }
     }
 
     public void setRatio(float ratio) {

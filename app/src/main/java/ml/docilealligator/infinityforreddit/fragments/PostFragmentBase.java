@@ -162,6 +162,8 @@ public abstract class PostFragmentBase extends Fragment {
     private int recyclerViewWidth;
     private int tabletColumnWidth;
     private int tabletPreviewHeight;
+    private boolean tabletLandscapeLayout;
+    private Runnable resizeUpdate;
 
     private final Map<String, Boolean> pendingVisibility = new HashMap<>();
     private final Map<String, Boolean> knownVisibility = new HashMap<>();
@@ -421,8 +423,8 @@ public abstract class PostFragmentBase extends Fragment {
 
         RecyclerView recyclerView = getPostRecyclerView();
         recyclerView.setItemAnimator(new PostHideItemAnimator());
-        boolean tabletLandscape = isTabletLandscape(getResources());
         onLayoutChangeListener = (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            boolean tabletLandscape = isTabletLandscape(getResources());
             int width = right - left;
             int columnWidth = width;
             int previewHeight = 0;
@@ -435,15 +437,14 @@ public abstract class PostFragmentBase extends Fragment {
                 columnWidth = usableWidth;
                 previewHeight = usableHeight;
             }
-            if (recyclerViewWidth == width && (!tabletLandscape
-                    || (tabletColumnWidth == columnWidth && tabletPreviewHeight == previewHeight))) {
+            if (recyclerViewWidth == width && tabletLandscapeLayout == tabletLandscape
+                    && tabletColumnWidth == columnWidth && tabletPreviewHeight == previewHeight) {
                 return;
             }
             recyclerViewWidth = width;
-            if (tabletLandscape) {
-                tabletColumnWidth = columnWidth;
-                tabletPreviewHeight = previewHeight;
-            }
+            tabletLandscapeLayout = tabletLandscape;
+            tabletColumnWidth = columnWidth;
+            tabletPreviewHeight = previewHeight;
             PostRecyclerViewAdapter adapter = getPostAdapter();
             if (adapter != null) {
                 if (mStaggeredGridLayoutManager != null) {
@@ -451,16 +452,23 @@ public abstract class PostFragmentBase extends Fragment {
                 }
                 int finalWidth = columnWidth;
                 int finalPreviewHeight = previewHeight;
-                v.post(() -> {
+                if (resizeUpdate != null) {
+                    v.removeCallbacks(resizeUpdate);
+                }
+                resizeUpdate = () -> {
+                    resizeUpdate = null;
                     if (onLayoutChangeListener == null || !v.isAttachedToWindow()) {
                         return;
                     }
-                    if (tabletLandscape) {
-                        adapter.setTabletPreviewBounds(finalWidth, finalPreviewHeight);
-                    }
                     adapter.provideItemWidth(Utils.convertPxToDp(finalWidth, mActivity));
-                    refreshAdapter();
-                });
+                    boolean modeChanged = adapter.setTabletPreviewBounds(finalWidth, finalPreviewHeight);
+                    if (!tabletLandscape || modeChanged) {
+                        refreshAdapter();
+                    } else {
+                        adapter.resizeMediaPreviews();
+                    }
+                };
+                v.postOnAnimation(resizeUpdate);
             }
         };
         getPostRecyclerView().addOnLayoutChangeListener(onLayoutChangeListener);
@@ -503,6 +511,10 @@ public abstract class PostFragmentBase extends Fragment {
         if (visibilityAnchorListener != null && getPostAdapter() != null) {
             getPostAdapter().removeOnPagesUpdatedListener(visibilityAnchorListener);
             visibilityAnchorListener = null;
+        }
+        if (resizeUpdate != null) {
+            getPostRecyclerView().removeCallbacks(resizeUpdate);
+            resizeUpdate = null;
         }
         super.onDestroyView();
         if (onLayoutChangeListener != null) {
